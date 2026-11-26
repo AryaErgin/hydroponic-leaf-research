@@ -49,6 +49,7 @@ function buttons(){
  for(const id of ['plant','photo','geometry','edit','review-confirm','setup-open','calibration-open','manage-open'])$(id).disabled=working||Boolean(editor?.drawing);
  $('review-recalibrate').disabled=working||Boolean(editor?.drawing);
  $('photo-date').disabled=working||analysis?.status==='APPROVED'||Boolean(editor?.drawing);
+ for(const choice of $('leaf-palette').children)choice.disabled=working||Boolean(editor?.drawing)||analysis?.status==='APPROVED';
  for(const id of ['leaf-select','leaf-pick','leaf-split','leaf-merge','leaf-reassign','leaf-delete','leaf-add','leaf-undo','leaf-redo','leaf-pan','paint','erase','undo','clear','tool-done'])$(id).disabled=working||analysis?.status==='APPROVED'||Boolean(editor?.drawing);
  if(!editor?.future?.length)$('leaf-redo').disabled=true;
  renderGuidance();
@@ -78,7 +79,23 @@ function renderGuidance(){
  if(!$('workflow-heading'))return;
  const stats=analysis&&editor&&!editor.drawing?editor.stats():null;
  guidance=workflowState({selected,file,analysis,stats,confirmed:$('review-confirm').checked,working,saving:savingApproval,drawing:editor?.drawing,geometryUnchanged:$('geometry').checked,calibrationOpen:!$('calibration-card').hidden,calibrationDeferred,calibrationSaved,reviewVisited,phase:workflowPhase,approvalConflict,resumeId,prepareFailed:!$('photo-retry').hidden});
- $('workspace').dataset.guidedStep=guidance.step;
+ const workspace=$('workspace'), previousStep=workspace.dataset.guidedStep;
+ workspace.dataset.guidedStep=guidance.step;
+ const approval=guidance.step==='approve';
+ $('leaf-tools').hidden=guidance.step!=='review';
+ $('approval-panel').hidden=!approval;
+ const scaleSlot=$(approval?'approval-scale-slot':'scale-slot');
+ if($('photo-calibration').parentElement!==scaleSlot)scaleSlot.append($('photo-calibration'));
+ $('review-scale').hidden=approval||$('photo-calibration').hidden;
+ $('review-scale').querySelector('summary').textContent=calibrationIssue(analysis,$('geometry').checked)?'Photo scale needs review':'Pixels only · Check photo scale';
+ if(approval&&stats)$('approval-measurement').textContent=$('leaf-total').textContent+' · '+stats.ids.length+' visible leaves';
+ $('workspace-plant').hidden=!selected;
+ $('workspace-plant-name').textContent=selected?.display_name||selected?.plant_id||'';
+ $('workspace-species').textContent=selected?plantName(selected):'';
+ if(previousStep&&previousStep!==guidance.step){
+  const panel={review:document.querySelector('.editor-controls'),approve:document.querySelector('.approval-content'),results:document.querySelector('.result-success')}[guidance.step];
+  animateWorkspace(panel||$('workflow-heading'));
+ }
  $('workflow-heading').textContent=guidance.title;$('workflow-position').textContent='Step '+guidance.index+' of 7';
  $('workflow-hint').textContent=guidance.instruction;
  const next=$('workflow-action');next.textContent=guidance.label;next.disabled=guidance.action==='wait';next.hidden=true;
@@ -104,7 +121,7 @@ function renderGuidance(){
  const targets={plant:'plant',photo:'choose-photo',retry:'photo-retry',calibrate:'pot-canvas',analyze:'analyze',review:'editor-viewport',editor:'editor-viewport',scale:'photo-calibration',confirm:'review-confirm',date:'photo-date',approve:'approve',growth:'history-card'};
  for(const n of document.querySelectorAll('.guidance-target'))n.classList.remove('guidance-target');let target=$(targets[guidance.action]);if(guidance.step==='calibration'){const hint=calibrationGuidance({diameter:Number($('pot-diameter').value),distance:potPicker?.distance(),points:potPicker?.points.length||0,previewReady:Boolean(potPicker?.image),saving:calibrationSaving});target=hint.target?$(hint.target):null;}if(target)target.classList.add('guidance-target');
 }
-function focusStep(id){const n=$(id);if(!n)return;if(n.closest?.('#capture-details'))$('capture-details').open=true;n.scrollIntoView({behavior:'smooth',block:'center'});if(n.matches?.('button,input,select,[tabindex]'))n.focus({preventScroll:true});}
+function focusStep(id){const n=$(id);if(!n)return;if(n.closest?.('#capture-details'))$('capture-details').open=true;n.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});if(n.matches?.('button,input,select,[tabindex]'))n.focus({preventScroll:true});}
 async function workflowAction(action=guidance?.action){
  if(working||editor?.drawing)return;
  if(action==='plant'){if(!profiles.length)return openSetup('new');return focusStep('plant');}
@@ -113,13 +130,13 @@ async function workflowAction(action=guidance?.action){
  if(action==='resume')return $('resume').click();
  if(action==='calibrate'){if($('calibration-card').hidden||!potPicker?.image)await startCalibration();else if(!$('pot-save').disabled)return savePot();focusStep(Number($('pot-diameter').value)>0?'pot-canvas':'pot-diameter');return;}
  if(action==='analyze')return analyze();
- if(action==='review'){reviewVisited=true;renderGuidance();focusStep('approval-guidance');return;}
- if(action==='editor'){if($('tool-drawer').hidden)toggleEditor();leafMode('select');if(editor?.stats().unassigned)$('tool-message').textContent='Some leaf pixels are unassigned. Use Reassign to an existing leaf, Add leaf for a missing leaf, or Erase confirmed non-leaf tissue.';focusStep('editor-viewport');return;}
+ if(action==='review'){reviewVisited=true;renderGuidance();focusStep('approval-title');return;}
+ if(action==='editor'){returnToReview();$('editor-panel').open=true;leafMode('select');if(editor?.stats().unassigned)$('tool-message').textContent='Some leaf pixels are unassigned. Use Reassign to an existing leaf, Add leaf for a missing leaf, or Erase confirmed non-leaf tissue.';focusStep('editor-viewport');return;}
  if(action==='scale'){await startCalibration();focusStep('calibration-card');return;}
  if(action==='confirm'){focusStep('review-confirm');return;}
  if(action==='date'){focusStep('photo-date');return;}
  if(action==='approve')return approve();
- if(action==='growth')return focusStep('history-card');
+ if(action==='growth')return openWorkspace('growth');
 }
 function viewPhoto(original){if(!editor||editor.drawing)return;if(original)leafMode('pan');$('show-mask').checked=!original;editor.show(!original);editor.editable=!original&&!working&&analysis?.status!=='APPROVED';$('view-original').setAttribute('aria-pressed',String(original));$('view-overlay').setAttribute('aria-pressed',String(!original));$('tool-message').textContent=original?'Original photograph. Switch to colored leaves before correcting.':'Colored leaf overlay. Check each leaf and correct mistakes.';}
 function cameraKey(profile){return 'hydroponic.camera-changed:'+profile.id+':'+profile.calibration.id;}
@@ -180,11 +197,12 @@ async function updateCaptureDate(){
  }catch(error){analysis=prior;approvalConflict=previousConflict;$('photo-date').value=prior.date;say(error.message,true);}
  finally{working=false;buttons();}
 }
-function resetReview(){$('approval-error').textContent='';dirty=true;$('review-confirm').checked=false;if(editor?.labels){renderLeafStats();const changed=editor.stats();$('tool-message').textContent='Edit applied. '+(changed.unassigned?changed.unassigned.toLocaleString()+' leaf pixels need assignment.':'Leaf counts and areas updated; review the boundaries.');}buttons();}
+function resetReview(){$('draft-feedback').textContent='';$('approval-error').textContent='';dirty=true;$('review-confirm').checked=false;if(editor?.labels){renderLeafStats();const changed=editor.stats();$('tool-message').textContent='Edit applied. '+(changed.unassigned?changed.unassigned.toLocaleString()+' leaf pixels need assignment.':'Leaf counts and areas updated; review the boundaries.');}buttons();}
 function plantName(p){return p.species==='lettuce'?'lettuce':'Rumex acetosa';}
 async function refreshProfiles(selectId){
  profiles=await (await api('/api/profiles')).json();$('plant').replaceChildren(new Option('Choose a plant',''));
  for(const p of profiles)$('plant').add(new Option(p.display_name||p.plant_id,p.id));
+ $('growth-plant').replaceChildren(...[...$('plant').options].map(option=>option.cloneNode(true)));
  if(selectId&&profiles.some(p=>p.id===selectId))$('plant').value=selectId;
  if(!selectId&&profiles.length===1)$('plant').value=profiles[0].id;
  await selectPlant();
@@ -192,10 +210,12 @@ async function refreshProfiles(selectId){
 async function selectPlant(){
  approvalConflict='';const revision=++selectionRevision;calibrationDeferred=false;calibrationSaved=false;reviewVisited=false;workflowPhase='';
  selected=profiles.find(p=>p.id===$('plant').value)||null;analysis=null;dirty=false;$('review-card').hidden=true;$('result-card').hidden=true;
+ $('growth-plant').value=selected?.id||'';
+ $('growth-no-plant').hidden=Boolean(selected);
  const profileId=selected?.id;$('resume-row').hidden=true;resumeId=null;
  $('calibration-card').hidden=true;uploadedReview=null;uploadRequestId=null;pendingPhoto=null;imageProvenance=null;++photoSerial;
  $('geometry').checked=cameraActive(selected);$('geometry-label').hidden=!selected?.calibration;$('calibration-open').hidden=!selected;$('manage-open').hidden=!selected;file=null;$('photo').value='';$('file-label').textContent='Take a photo or choose JPEG, PNG or HEIC';$('photo-progress').textContent='';$('photo-retry').hidden=true;
- $('history-card').hidden=true;calibrationStatus();$('species-label').textContent=selected?plantName(selected):'';
+ $('history-card').hidden=true;historyMeasurements=[];$('history-from').value=$('history-to').value='';calibrationStatus();$('species-label').textContent=selected?plantName(selected):'';
  buttons();step('plant');
  if(selected)await Promise.all([history(profileId,revision),pending(profileId,revision)]);
 }
@@ -242,7 +262,7 @@ async function analyze(){
 async function showAnalysis(data){
  if(!selected||data.profile_id!==selected.id)throw Error('This review belongs to another plant. Select its plant before reviewing.');
  if(!data.mask_base64||!data.pipeline)throw Error('Analysis is not ready. Resume it to retry; interrupted work becomes retryable after 5 minutes.');
- analysis=data;dirty=false;reviewVisited=false;mergeSelections.clear();$('approval-error').textContent='';$('tool-message').textContent='';$('photo-date').value=data.date;$('review-card').hidden=false;$('review-confirm').checked=false;
+ analysis=data;dirty=false;reviewVisited=false;$('draft-feedback').textContent='';mergeSelections.clear();$('approval-error').textContent='';$('tool-message').textContent='';$('photo-date').value=data.date;$('review-card').hidden=false;$('review-confirm').checked=false;
  $('confirm-photo-setup').checked=false;$('photo-calibration-error').textContent='';
  $('review-card').classList.remove('editing');$('editor-tools').hidden=true;$('edit').textContent='Edit lamina mask';$('leaf-tools').open=true;$('tool-drawer').hidden=true;$('zoom').value='fit';$('show-mask').checked=true;
  $('review-card').dataset.measurementTarget=data.measurement_target||'visible_plant_foreground';$('original').src=data.assets.original;$('candidate').src=data.assets.candidate_mask;$('backdrop').src=data.assets.original;
@@ -263,11 +283,48 @@ async function showAnalysis(data){
  $('review-statement').textContent='I checked the visible leaf blades, their boundaries, excluded tissue and '+(reviewScale(data,$('geometry').checked)===null?'pixel-only units.':'the approximate photo scale.');
  $('edit').textContent='Leaf corrections';
  $('calibration-card').hidden=true;
- $('overlay-title').textContent='Visible leaf-blade instances · one color per leaf';buttons();step('review');$('review-card').scrollIntoView({behavior:'smooth',block:'start'});
- if(!data.automatic_mask_available)toggleEditor();
+ $('workspace-photo-date').textContent=data.date;
+ $('workspace-pixel-size').textContent=data.image_size_px.join(' × ')+' px';
+ $('approval-original').src=$('backdrop').src;
+ $('editor-panel').open=!data.automatic_mask_available;
+ buttons();step('review');
 }
-function toggleEditor(){const open=$('tool-drawer').hidden;$('tool-drawer').hidden=!open;$('edit').setAttribute('aria-expanded',String(open));if(open){editor.editable=true;}else leafMode('select');}
-async function draft(){if(working||!analysis)return;working=true;buttons();try{const saved=await json('/api/analyses/'+analysis.id+'/draft',editor.payload());if(saved.instance_metadata)editor.restoreIdentity(saved.instance_metadata);analysis=saved;dirty=false;editor.edits=[];$('approval-error').textContent='';await pending();say('Draft saved. Human approval is still pending.');}catch(error){say(error.message,true);}finally{working=false;buttons();}}
+const compactEditor=matchMedia('(max-width: 740px)');
+function setDrawer(open){
+ $('tool-drawer').hidden=!open;
+ $('edit').setAttribute('aria-expanded',String(open));
+}
+function closeEditingSheet(){
+ const sheet=$('editing-sheet');
+ if(sheet.open)sheet.close();
+ $('drawer-anchor').append($('tool-drawer'));
+ setDrawer(false);
+}
+function toggleEditor(){
+ if(compactEditor.matches){
+  $('sheet-tools').append($('tool-drawer'));
+  setDrawer(true);
+  $('editing-sheet').showModal();
+ }else setDrawer($('tool-drawer').hidden);
+}
+$('close-editing-sheet').onclick=closeEditingSheet;
+$('editing-sheet').addEventListener('cancel',event=>{event.preventDefault();closeEditingSheet();});
+compactEditor.addEventListener('change',()=>{if($('editing-sheet').open)closeEditingSheet();});
+$('sheet-tools').addEventListener('click',event=>{
+ const tool=event.target.closest('button');
+ if(!tool||tool.disabled)return;
+ closeEditingSheet();
+ if(tool.id==='leaf-merge')focusStep('leaf-details');
+});
+function returnToReview(){
+ if(!analysis||working||editor?.drawing)return;
+ reviewVisited=false;
+ $('review-confirm').checked=false;
+ buttons();
+ $('editor-panel').open=false;
+ $('review-continue').focus({preventScroll:true});
+}
+async function draft(){if(working||!analysis)return;working=true;buttons();try{const saved=await json('/api/analyses/'+analysis.id+'/draft',editor.payload());if(saved.instance_metadata)editor.restoreIdentity(saved.instance_metadata);analysis=saved;dirty=false;editor.edits=[];$('approval-error').textContent='';await pending();$('draft-feedback').textContent='Draft saved';say('Draft saved. Human approval is still pending.');}catch(error){say(error.message,true);}finally{working=false;buttons();}}
 async function approve(){
  if(working)return;const state=currentApprovalState();if(!state.enabled){$('approval-reason').textContent=state.reason;return;}
  const active=analysis,profileId=selected.id,revision=selectionRevision,body={...editor.payload(),approval:'APPROVE',instances_reviewed:true,calibration_revision:analysis.calibration_revision||0,review:Object.fromEntries(reviewKeys.map(k=>[k,true]))};
@@ -288,7 +345,7 @@ async function approve(){
   renderApprovedLeaves(measurement);step('result');$('resume-row').hidden=true;resumeId=null;
   try{await history(profileId,revision);await pending(profileId,revision);say('Measurement approved and saved. Growth history and export updated.');}
   catch(error){say('Measurement approved and saved. History refresh failed: '+error.message+'. Refresh the page to load it.',true);}
-  $('result-card').scrollIntoView({behavior:'smooth'});
+  $('result-card').scrollIntoView({block:'nearest'});
  }catch(error){$('approval-error').textContent='Measurement not saved. '+userMessage(error);if(/final measurement already exists|measurement.*already.*plant.*date/i.test(error.message))approvalConflict='A measurement is already saved for this plant and date. Check the actual photo date; this review has not been saved.';say(approvalConflict||error.message,true);}
  finally{working=false;savingApproval=false;buttons();}
 }
@@ -306,18 +363,46 @@ function renderLeafStats(){
  const choices=s.ids.includes(editor.selectedLeaf)||editor.mode!=='add'?s.ids:[...s.ids,editor.selectedLeaf];for(const id of choices)$('leaf-select').add(new Option(s.ids.includes(id)?'Leaf '+editor.displayNumber(id):'New leaf (paint lamina)',id));$('leaf-select').value=String(editor.selectedLeaf);
  s.ids.forEach((id,i)=>{const number=editor.displayNumber(id),tr=document.createElement('tr');if(merging){const td=document.createElement('td'),box=document.createElement('input');box.type='checkbox';box.value=String(id);box.checked=mergeSelections.has(id);box.setAttribute('aria-label','Merge leaf '+number);box.onchange=()=>{box.checked?mergeSelections.add(id):mergeSelections.delete(id);buttons();};td.append(box);tr.append(td);}
   for(const text of ['Leaf '+number,s.areas[i].toLocaleString(),scale===null?'No calibration':(s.areas[i]*scale).toFixed(4)+' cm²','Review required']){const cell=document.createElement('td');cell.textContent=text;tr.append(cell);}tr.children[merging?1:0].style.borderLeft='6px solid rgb('+(editor.currentColors?.get(id)||leafColor(id)).join(',')+')';$('leaf-rows').append(tr);});
+ syncLeafPalette(s.ids);
  buttons();
 }
+function syncLeafPalette(ids=editor.stats().ids){
+ const palette=$('leaf-palette');
+ if(palette.dataset.ids!==ids.join(',')){
+  palette.dataset.ids=ids.join(',');
+  palette.replaceChildren(...ids.map(id=>{
+   const button=document.createElement('button'),dot=document.createElement('span');
+   button.type='button';
+   button.dataset.leaf=String(id);
+   dot.className='leaf-swatch';
+   button.append(dot,document.createTextNode('Leaf '+editor.displayNumber(id)));
+   return button;
+  }));
+ }
+ for(const button of palette.children){
+  const id=Number(button.dataset.leaf);
+  button.lastChild.textContent='Leaf '+editor.displayNumber(id);
+  button.firstChild.style.backgroundColor='rgb('+(editor.currentColors?.get(id)||leafColor(id)).join(',')+')';
+  button.setAttribute('aria-pressed',String(editor.selectedLeaf===id));
+ }
+}
+$('leaf-palette').onclick=event=>{
+ const choice=event.target.closest('button[data-leaf]');
+ if(!choice||working||editor?.drawing)return;
+ if($('view-original').getAttribute('aria-pressed')==='true')viewPhoto(false);
+ $('leaf-select').value=choice.dataset.leaf;
+ $('leaf-select').onchange();
+};
 function renderApprovedLeaves(m){
  const area=(cm,px)=>cm!==null&&cm!==undefined?cm.toFixed(4)+' cm²':px!==null&&px!==undefined?px.toFixed(1)+' px':'—';
  $('result-leaf-summary').textContent=m.leaf_count===null?'Individual leaves were not reviewed.':m.leaf_count+' visible leaf blades · mean '+area(m.mean_leaf_area_cm2,m.mean_leaf_pixel_area)+' · median '+area(m.median_leaf_area_cm2,m.median_leaf_pixel_area);
  $('result-leaf-rows').replaceChildren();for(const [index,leaf] of (m.leaves||[]).entries()){const tr=document.createElement('tr');for(const text of ['Leaf '+(leaf.display_leaf_number??index+1),leaf.pixel_area.toLocaleString(),area(leaf.projected_area_cm2,leaf.pixel_area)]){const td=document.createElement('td');td.textContent=text;tr.append(td);}$('result-leaf-rows').append(tr);}
 }
 function renderToolState(){
- const mode=editor?.mode||'select';$('active-tool').textContent='Active tool: '+mode.toUpperCase();
+ const mode=editor?.mode||'select';$('active-tool').textContent='Active tool: '+({select:'Select leaf',paint:'Paint lamina',erase:'Erase tissue',split:'Split leaf',merge:'Merge leaves',reassign:'Reassign region',add:'Add leaf',pan:'Pan / zoom'}[mode]||mode);
  const map={'leaf-pick':'select','leaf-split':'split','leaf-reassign':'reassign','leaf-add':'add','leaf-merge':'merge','leaf-pan':'pan',paint:'paint',erase:'erase'};
  for(const[id,value]of Object.entries(map)){$(id).classList.toggle('selected',mode===value);$(id).setAttribute('aria-pressed',String(mode===value));}
- $('merge-confirm').hidden=mode!=='merge';$('editor-tools').hidden=['select','merge','pan'].includes(mode);if(mode==='merge')$('leaf-details').open=true;
+ $('merge-confirm').hidden=mode!=='merge';$('editor-tools').hidden=false;$('brush-size').hidden=['select','merge','pan'].includes(mode);if(mode==='merge')$('leaf-details').open=true;
  $('leaf-mode-note').textContent={pan:'Move the photo with one finger. Pinch with two fingers to zoom.',select:'Tap a colored leaf to select it. Use Paint / Erase for boundaries, or Leaf corrections for identities.',split:'Select one leaf, then draw a complete line across it to divide it. Failed cuts explain why.',merge:'Select two or more leaf checkboxes in Individual leaf areas, then Merge selected leaves.',reassign:'Choose the correct leaf in Selected leaf, then paint the area to transfer.',add:'Paint the missing visible leaf blade. Magenta previews the new leaf region; release to create it. Escape cancels.',paint:'Paint adds visible blade tissue. Assign new pixels with Add leaf or Reassign before approval.',erase:'Erase removes tissue from lamina area and all leaf assignments.'}[mode];
  if(editor)editor.canvas.style.cursor=['select','merge'].includes(mode)?'pointer':'crosshair';
 }
@@ -346,9 +431,56 @@ async function history(profileId=selected?.id,revision=selectionRevision){
  $('percentage').textContent=g.percentage_growth===null?'—':(g.percentage_growth>=0?'+':'')+g.percentage_growth.toFixed(1)+'%';
  $('rgr').textContent=g.relative_growth_rate_per_day===null?'—':g.relative_growth_rate_per_day.toFixed(4)+' day⁻¹';
  $('growth-note').textContent=g.reason==='measurement_target_changed'?'Measurement target changed from foreground to leaf lamina. Growth comparison is withheld.':g.reason==='calibration_changed'?'Calibration changed. Growth comparison is withheld until measurements use the same setup.':g.reason==='unscaled_or_invalid_interval'?'Physical growth needs positive scaled areas and a valid time interval.':g.reason?'Growth appears after two approved, scaled measurements.':g.delta_days===1?'Change since the previous day. Approximate projected area.':'Previous measurement was '+g.delta_days+' days earlier. Total change: '+g.absolute_growth_cm2.toFixed(3)+' cm²; daily growth uses the actual interval.';
- $('export').href='/api/profiles/'+profileId+'/export.csv';$('history').replaceChildren();
- for(const m of [...data.measurements].reverse()){const tr=document.createElement('tr');for(const text of [m.captured_at||m.date,m.leaf_count??'—',formatLeafArea(m.total_projected_area_cm2??m.projected_area_cm2,m.total_pixel_area??m.pixel_area),formatLeafArea(m.mean_leaf_area_cm2,m.mean_leaf_pixel_area),formatLeafArea(m.median_leaf_area_cm2,m.median_leaf_pixel_area),(m.measurement_target==='visible_leaf_lamina'?'Lamina · ':'Legacy foreground · ')+(m.correction_required?'Corrected & approved':'Reviewed & approved')]){const td=document.createElement('td');td.dataset.label=['Captured','Leaves','Total','Mean','Median','Review'][tr.children.length];td.textContent=text;tr.append(td);}const td=document.createElement('td'),link=document.createElement('a');link.textContent='View mask';link.href=m.assets.overlay;link.target='_blank';link.rel='noopener';td.append(link);tr.append(td);$('history').append(tr);}
- graph(data.measurements);
+ $('export').href='/api/profiles/'+profileId+'/export.csv';
+ for(const id of ['history-from','history-to'])$(id).disabled=!data.measurements.length;
+ renderHistory();
+}
+function historyDate(record){return String(record.date||record.captured_at||'').slice(0,10);}
+function renderHistory(){
+ const from=$('history-from').value,to=$('history-to').value,invalid=from&&to&&from>to;
+ const rows=invalid?[]:historyMeasurements.filter(m=>(!from||historyDate(m)>=from)&&(!to||historyDate(m)<=to));
+ $('history-reset').hidden=!from&&!to;
+ $('history-filter-message').textContent=invalid?'Choose an end date on or after the start date.':!rows.length&&(from||to)?'No approved measurements in this date range.':from||to?rows.length+' matching '+(rows.length===1?'measurement':'measurements'):'';
+ $('history-single').hidden=rows.length!==1;
+ $('history').replaceChildren();
+ for(const m of [...rows].reverse()){
+  const tr=document.createElement('tr');
+  const values=[m.captured_at||m.date,m.leaf_count??'—',formatLeafArea(m.total_projected_area_cm2??m.projected_area_cm2,m.total_pixel_area??m.pixel_area),formatLeafArea(m.mean_leaf_area_cm2,m.mean_leaf_pixel_area),formatLeafArea(m.median_leaf_area_cm2,m.median_leaf_pixel_area)];
+  for(const [i,value] of values.entries()){
+   const td=document.createElement('td');td.dataset.label=['Captured','Leaves','Total','Mean','Median'][i];td.textContent=value;tr.append(td);
+  }
+  const status=document.createElement('td');status.dataset.label='Review';status.textContent=m.correction_required?'Corrected and approved':'Approved';tr.append(status);
+  const td=document.createElement('td'),open=document.createElement('button');
+  open.className='secondary measurement-open';open.type='button';open.textContent='Details';
+  open.setAttribute('aria-label','Measurement details for '+historyDate(m));open.onclick=()=>openMeasurement(m);td.append(open);tr.append(td);$('history').append(tr);
+ }
+ graph(rows);
+}
+function openMeasurement(m){
+ const target=m.measurement_target==='visible_leaf_lamina'?'Leaf blades':'Legacy plant foreground';
+ const content=$('measurement-content'),summary=document.createElement('dl');
+ summary.className='measurement-summary';
+ for(const [title,value] of [
+  ['Captured',m.captured_at||m.date],['Target',target],['Scale',m.calibration_id?'Calibrated':'Pixels only'],
+  ['Leaves',m.leaf_count??'—'],['Total projected area',formatLeafArea(m.total_projected_area_cm2??m.projected_area_cm2,m.total_pixel_area??m.pixel_area)],
+  ['Mean',formatLeafArea(m.mean_leaf_area_cm2,m.mean_leaf_pixel_area)],['Median',formatLeafArea(m.median_leaf_area_cm2,m.median_leaf_pixel_area)]
+ ]){
+  const pair=document.createElement('div'),term=document.createElement('dt'),valueNode=document.createElement('dd');
+  term.textContent=title;valueNode.textContent=value;pair.append(term,valueNode);summary.append(pair);
+ }
+ content.replaceChildren(summary);
+ if(m.leaves?.length){
+  const detail=document.createElement('details'),heading=document.createElement('summary'),list=document.createElement('ul');
+  heading.textContent='Individual leaf areas';
+  for(const [i,leaf] of m.leaves.entries()){
+   const item=document.createElement('li');item.textContent='Leaf '+(leaf.display_leaf_number??i+1)+' · '+formatLeafArea(leaf.projected_area_cm2,leaf.pixel_area);list.append(item);
+  }
+  detail.append(heading,list);content.append(detail);
+ }
+ if(m.assets?.overlay){
+  const link=document.createElement('a');link.textContent='View approved mask';link.href=m.assets.overlay;link.target='_blank';link.rel='noopener';link.className='secondary';content.append(link);
+ }
+ $('measurement-dialog').showModal();
 }
 function graph(rows){
  const view=historyView(rows,$('history-target').value);$('history-target').value=view.target;$('history-target-label').hidden=!view.hasLegacy;const series=graphSeries(view.rows,$('graph-metric').value||'total'),points=series.points;if(view.target==='visible_plant_foreground')series.label={total:'Legacy foreground area',count:'Legacy region count',mean:'Mean legacy region area',median:'Median legacy region area'}[$('graph-metric').value||'total'];$('chart').replaceChildren();
@@ -359,7 +491,7 @@ function graph(rows){
  const countStep=Math.max(1,Math.ceil(top/3)),ticks=series.unit==='leaves'?Array.from({length:Math.floor(top/countStep)+1},(_,i)=>i*countStep):[0,top/3,2*top/3,top];
  for(const v of ticks){const y=170-v/top*140;add('line',{x1:50,y1:y,x2:chartWidth-20,y2:y,stroke:'#e1e8df'});add('text',{x:45,y:y+4,'text-anchor':'end',fill:'#50645b','font-size':12},series.unit==='leaves'?String(v):v.toFixed(2));}
  add('text',{x:10,y:17,fill:'#50645b','font-size':13},series.label+' · '+series.unit);
- points.forEach((p,i)=>{const[x,y]=xy(p),r=p.record,previous=points[i-1]?.record;if(i&&previous.calibration_id===r.calibration_id&&(previous.measurement_target||'visible_plant_foreground')===(r.measurement_target||'visible_plant_foreground')){const[px,py]=xy(points[i-1]);add('line',{x1:px,y1:py,x2:x,y2:y,stroke:'#387d52','stroke-width':2});}const circle=add('circle',{cx:x,cy:y,r:5,fill:r.measurement_target==='visible_leaf_lamina'?'#216d4d':'#718477','data-measurement-id':r.id,'data-captured-at':p.label,'data-value':p.value});const title=document.createElementNS(ns,'title');title.textContent=p.label+': '+p.value.toFixed(series.unit==='leaves'?0:4)+' '+series.unit+' · '+(r.measurement_target==='visible_leaf_lamina'?'leaf lamina':'legacy foreground');circle.append(title);});
+ points.forEach((p,i)=>{const[x,y]=xy(p),r=p.record,previous=points[i-1]?.record;if(i&&previous.calibration_id===r.calibration_id&&(previous.measurement_target||'visible_plant_foreground')===(r.measurement_target||'visible_plant_foreground')){const[px,py]=xy(points[i-1]);add('line',{x1:px,y1:py,x2:x,y2:y,stroke:'#387d52','stroke-width':2});}const circle=add('circle',{cx:x,cy:y,r:5,fill:r.measurement_target==='visible_leaf_lamina'?'#216d4d':'#718477','data-measurement-id':r.id,'data-captured-at':p.label,'data-value':p.value});circle.addEventListener('click',()=>openMeasurement(r));const title=document.createElementNS(ns,'title');title.textContent=p.label+': '+p.value.toFixed(series.unit==='leaves'?0:4)+' '+series.unit+' · '+(r.measurement_target==='visible_leaf_lamina'?'leaf lamina':'legacy foreground');circle.append(title);});
  add('text',{x:55,y:198,fill:'#50645b','font-size':12},points[0].label.slice(0,10));if(points.length>1)add('text',{x:chartWidth-20,y:198,fill:'#50645b','font-size':12,'text-anchor':'end'},points.at(-1).label.slice(0,10));$('chart').append(svg);
 }
 function confirmDiscard(){return !dirty||window.confirm('Discard unsaved mask corrections? Save a draft first to keep them.');}
@@ -480,22 +612,24 @@ for(const name of ['dragleave','drop'])$('dropzone').addEventListener(name,e=>{e
 $('dropzone').addEventListener('drop',e=>{if(working||!confirmDiscard())return;chooseFile(e.dataTransfer.files[0]);});
 $('analyze').onclick=analyze;$('edit').onclick=toggleEditor;$('save-draft').onclick=draft;$('approve').onclick=approve;
 for(const mode of ['paint','erase'])$(mode).onclick=()=>leafMode(mode);
-$('radius').oninput=()=>{if(editor)editor.radius=Math.max(1,Math.min(80,Number($('radius').value)||1));};$('undo').onclick=undoEditor;$('clear').onclick=()=>{if(window.confirm('Clear this draft mask? Undo restores it.'))editor.clear();};$('show-mask').onchange=()=>editor.show($('show-mask').checked);$('zoom').onchange=()=>{$('zoom').value==='fit'?editor.fit():editor.zoom(Number($('zoom').value));};
+$('radius').oninput=()=>{if(editor)editor.radius=Math.max(1,Math.min(80,Number($('radius').value)||1));};$('undo').onclick=undoEditor;$('clear').onclick=()=>{if(window.confirm('Clear this draft mask? Undo restores it.'))editor.clear();};$('show-mask').onchange=()=>viewPhoto(!$('show-mask').checked);$('zoom').onchange=()=>{$('zoom').value==='fit'?editor.fit():editor.zoom(Number($('zoom').value));};
 $('leaf-undo').onclick=undoEditor;
 $('leaf-redo').onclick=redoEditor;
-$('leaf-select').onchange=()=>{editor.selectedLeaf=Number($('leaf-select').value);editor.render();};
+$('leaf-select').onchange=()=>{editor.selectedLeaf=Number($('leaf-select').value);editor.render();syncLeafPalette();};
 $('leaf-pan').onclick=()=>leafMode('pan');$('leaf-pick').onclick=()=>leafMode('select');$('zoom-in').onclick=()=>editor.zoom(Math.min(8,editor.scale*1.4));$('zoom-out').onclick=()=>editor.zoom(Math.max(.05,editor.scale/1.4));$('leaf-split').onclick=()=>leafMode('split');$('leaf-reassign').onclick=()=>leafMode('reassign');
 $('leaf-merge').onclick=()=>leafMode('merge');
 $('merge-confirm').onclick=()=>{try{editor.mergeLeaves([...mergeSelections]);mergeSelections.clear();leafMode('select');$('tool-message').textContent='Leaves merged; lamina area unchanged.';}catch(e){$('tool-message').textContent=e.message;}};
-$('tool-done').onclick=()=>{editor.cancelDrawing();leafMode('select');$('tool-drawer').hidden=true;};
+$('tool-done').onclick=()=>{editor.cancelDrawing();leafMode('select');setDrawer(false);$('editor-panel').open=false;$('editor-panel').querySelector('summary').focus();};
+$('fit-image').onclick=()=>{$('zoom').value='fit';editor.fit();};
 $('overlay-opacity').oninput=()=>{editor.opacity=Number($('overlay-opacity').value)/100;editor.render();};
-$('graph-metric').onchange=()=>graph(historyMeasurements);
-$('history-target').onchange=()=>graph(historyMeasurements);
-window.addEventListener('resize',()=>{if(historyMeasurements.length)graph(historyMeasurements);});
+for(const id of ['graph-metric','history-target'])$(id).onchange=renderHistory;
+for(const id of ['history-from','history-to'])$(id).oninput=renderHistory;
+$('history-reset').onclick=()=>{$('history-from').value=$('history-to').value='';renderHistory();$('history-from').focus();};
+window.addEventListener('resize',()=>{if(historyMeasurements.length&&!$('growth-page').hidden)renderHistory();});
 $('leaf-delete').onclick=()=>{try{editor.deleteLeaf(editor.selectedLeaf);leafMode('select');$('tool-message').textContent='Leaf removed; its lamina pixels are unassigned. Use Add / Reassign or erase confirmed non-lamina tissue.';say('Leaf removed; its tissue remains unassigned until you reassign it or edit the lamina mask.');}catch(e){say(e.message,true);}};
 $('leaf-add').onclick=()=>{try{editor.addLeaf();leafMode('add');renderLeafStats();}catch(e){say(e.message,true);}};
 $('resume').onclick=async()=>{if(working||!selected||!resumeId||!confirmDiscard())return;working=true;buttons();try{let data=await(await api('/api/analyses/'+resumeId)).json();if(data.profile_id!==selected.id)throw Error('This saved review belongs to another plant. Refresh its plant selection.');if(['UPLOADED','ERROR','ANALYZING'].includes(data.status)){setPhase('analyzing');data=await json('/api/analyses/'+data.id+'/analyze',{});}setPhase('review-loading');await showAnalysis(data);await pending();say('Saved review restored. Human approval is still pending.');}catch(error){say(error.message,true);}finally{working=false;setPhase('');buttons();}};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor&&!working){editor.cancelDrawing();leafMode('select');}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())&&editor&&!working&&!editor.drawing&&($('review-card').classList.contains('editing')||!$('tool-drawer').hidden)&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();e.key.toLowerCase()==='y'||e.shiftKey?redoEditor():undoEditor();}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor&&!working&&!$('editing-sheet').open){editor.cancelDrawing();leafMode('select');}if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())&&editor&&!working&&!editor.drawing&&(!$('leaf-tools').hidden&&$('editor-panel').open)&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){e.preventDefault();e.key.toLowerCase()==='y'||e.shiftKey?redoEditor():undoEditor();}});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 if($('login-form'))$('login-form').onsubmit=async e=>{e.preventDefault();try{await json('/api/login',{token:$('access-key').value});$('access-key').value='';await init();}catch(error){say(error.message,true);}};
 $('logout').onclick=async()=>{if(!confirmDiscard())return;await json('/api/logout',{});if(globalThis.leafScienceSession?.integrated)location.assign('/signin');else location.reload();};
@@ -511,22 +645,46 @@ $('workflow-tips').onclick=()=>{const hidden=!$('workspace').classList.contains(
 $('review-continue').onclick=()=>workflowAction('review');
 $('approval-fix').onclick=()=>workflowAction(guidance?.action).catch(e=>say(e.message,true));
 $('view-original').onclick=()=>viewPhoto(true);$('view-overlay').onclick=()=>viewPhoto(false);
-$('view-growth').onclick=()=>focusStep('history-card');
+$('view-growth').onclick=()=>openWorkspace('growth');
+$('return-to-review').onclick=returnToReview;
 $('another-photo').onclick=()=>{if(working)return;approvalConflict='';analysis=null;file=null;pendingPhoto=null;imageProvenance=null;uploadedReview=null;uploadRequestId=null;dirty=false;calibrationDeferred=false;calibrationSaved=false;reviewVisited=false;$('review-card').hidden=true;$('result-card').hidden=true;$('calibration-card').hidden=true;$('photo-progress').textContent='';$('file-label').textContent='Take a photo or choose JPEG, PNG or HEIC';buttons();focusStep('dropzone');};
-for(const n of document.querySelectorAll('[data-workflow-step]'))n.onclick=()=>{const target={plant:'plant',photo:'choose-photo',calibration:'calibration-open',analyze:'analyze',review:'editor-viewport',approve:'approval-guidance',results:'result-card'}[n.dataset.workflowStep];focusStep(target);};
+for(const n of document.querySelectorAll('[data-workflow-step]'))n.onclick=()=>{if(n.dataset.workflowStep==='review')return returnToReview();if(n.dataset.workflowStep==='approve')return workflowAction('review');const target={plant:'plant',photo:'choose-photo',calibration:'calibration-open',analyze:'analyze',review:'editor-viewport',approve:'approval-guidance',results:'result-card'}[n.dataset.workflowStep];focusStep(target);};
 
+let workspaceAnimation;
+function animateWorkspace(element){
+ workspaceAnimation?.cancel();
+ const css=getComputedStyle(document.documentElement),ms=parseFloat(css.getPropertyValue('--motion-workflow'));
+ if(ms)workspaceAnimation=element.animate([{transform:'translateY('+css.getPropertyValue('--motion-travel').trim()+')'},{transform:'none'}],{duration:ms,easing:css.getPropertyValue('--motion-out').trim()});
+}
+function workspaceRoute(focus=false){
+ const growth=location.hash==='#growth';
+ $('analysis-page').hidden=growth;
+ $('growth-page').hidden=!growth;
+ if(growth&&historyMeasurements.length)renderHistory();
+ for(const [id,selected] of [['analysis-nav',!growth],['growth-nav',growth]]){
+  if(selected)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
+ }
+ const heading=$(growth?'growth-heading':'emerald-heading');
+ if(focus){
+  window.scrollTo(0,0);
+  heading.focus({preventScroll:true});
+  animateWorkspace(heading);
+ }
+}
+function openWorkspace(page){
+ const hash='#'+page;
+ if(location.hash!==hash)location.hash=hash;else workspaceRoute(true);
+}
+addEventListener('hashchange',()=>workspaceRoute(true));
+$('growth-plant').onchange=async()=>{
+ if(working||editor?.drawing||!confirmDiscard()){$('growth-plant').value=selected?.id||'';return;}
+ $('plant').value=$('growth-plant').value;
+ try{await selectPlant();}catch(error){say(error.message,true);}
+};
 function accountChrome(session){
- const header=document.querySelector('header');header.classList.add('integrated-header');
- document.querySelector('header h1').textContent='Analyze a plant.';
- document.title='Analyze a plant · Leaf Research';
- let identity=$('science-identity'),nav=$('science-navigation');
- if(!identity){identity=document.createElement('p');identity.id='science-identity';header.append(identity);}
- identity.textContent=session.organization?.name||'University workspace';
- if(!nav){nav=document.createElement('nav');nav.id='science-navigation';nav.setAttribute('aria-label','Account navigation');header.append(nav);}
- nav.replaceChildren();
- const links=[['Analyze','/analyze'],['My university','/institution'],['Profile','/profile']];
- if(['ORG_ADMIN','PLATFORM_ADMIN','PLATFORM_OWNER'].includes(session.user?.role))links.push(['Admin','/admin']);
- for(const [label,url] of links){const link=document.createElement('a');link.textContent=label;link.href=url;if(url==='/help'){link.target='_blank';link.rel='noopener';link.title='Open the user guide in a new tab';}if(url==='/analyze')link.setAttribute('aria-current','page');nav.append(link);}
+ $('science-identity').textContent=session.organization?.name||'University workspace';
+ $('institution-nav').hidden=$('profile-nav').hidden=false;
+ $('admin-nav').hidden=!['ORG_ADMIN','PLATFORM_ADMIN','PLATFORM_OWNER'].includes(session.user?.role);
 }
 async function init(){working=true;buttons();try{
   const session=await(await api('/api/session')).json();
@@ -539,7 +697,7 @@ async function init(){working=true;buttons();try{
    if(session.user?.status!=='ACTIVE') {location.assign('/pending');return;}
    if(!session.user.email_verified_at&&!session.email_verification_deferred){location.assign('/profile');return;}
   }
-  if(!session.authenticated)return;$('progress-details').open=Boolean(globalThis.matchMedia?.('(min-width:600px)').matches);syncTips();
+  if(!session.authenticated)return;$('workspace-rail').hidden=false;$('workspace-account').hidden=!session.integrated&&!session.auth_required;workspaceRoute();$('progress-details').open=Boolean(globalThis.matchMedia?.('(min-width:600px)').matches);syncTips();
   if(globalThis.matchMedia){const wide=matchMedia('(min-width:600px)');wide.addEventListener('change',e=>{$('progress-details').open=e.matches;});}
    config=await(await api('/api/config')).json();setupDefault=(await(await api('/api/setup')).json()).default_calibration;
   const now=new Date();$('photo-date').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
@@ -549,3 +707,7 @@ async function init(){working=true;buttons();try{
 
 
 init();
+
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
+ workspaceAnimation?.cancel();
+});

@@ -12,12 +12,12 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  context.window.leafAuth.go('/analyze');
  assert.deepEqual(assigned,['/analyze']);assert.equal(pushed.length,0,'Science must load its own HTML and scripts');
  context.window.leafAuth.go('/institution');await flush();
- const institutionHTML=nodes['#main'].innerHTML+(nodes['#university-plant-list']?.innerHTML||'');assert(institutionHTML.includes('University lettuce'));assert(!institutionHTML.includes('Synthetic'));assert(!requested.some(p=>p.includes('/workspace/')));
+ const institutionHTML=nodes['#page-content'].innerHTML+(nodes['#university-plant-list']?.innerHTML||'');assert(institutionHTML.includes('University lettuce'));assert(!institutionHTML.includes('Synthetic'));assert(!requested.some(p=>p.includes('/workspace/')));
  assert(nodes['#navigation'].innerHTML.includes('My university'),'Members can reach their institution');
  context.window.leafAuth.go('/profile');await flush();
- assert(nodes['#main'].innerHTML.includes('Change email address'));
- assert(nodes['#main'].innerHTML.includes('old@example.test'));assert(nodes['#main'].innerHTML.includes('new@example.test'));
- assert(nodes['#main'].innerHTML.includes('current address stays active'));
+ assert(nodes['#page-content'].innerHTML.includes('Change email address'));
+ assert(nodes['#page-content'].innerHTML.includes('old@example.test'));assert(nodes['#page-content'].innerHTML.includes('new@example.test'));
+ assert(nodes['#page-content'].innerHTML.includes('current address stays active'));
  assert(!auth.includes('id="complete-email"'),'Password recovery keeps the email entered at the first step');
 
  const body=science.slice(science.indexOf('async function api('),science.indexOf('async function json('));

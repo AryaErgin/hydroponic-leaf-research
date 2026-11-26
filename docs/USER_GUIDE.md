@@ -2,7 +2,7 @@
 
 These are actual phone-sized views of the application, using a synthetic plant and test account. Tap a screenshot to enlarge it. The Photo Library menu on your iPhone may look different.
 
-Follow the instruction beside the current control. **View steps** opens the progress list; completed steps can be revisited. **Hide tips / Show tips** controls optional guidance. Analysis and approval always require your action.
+Follow the instruction beside the current control. **View steps** opens the progress list; completed steps can be revisited. Open **Settings** to show or hide optional tips. Analysis and approval always require your action.
 
 ## 1. Sign in
 
@@ -54,17 +54,17 @@ When **Photo ready** appears, press **Analyze photo** (1). Keep the page open wh
 
 ## 6. Review the leaves
 
-Switch between **Colored leaves** (1) and **Original photo** (2). Each visible leaf should have its own color. Correct mistakes before approving; do not paint tissue that is hidden or absent.
+Switch between **Mask** (1) and **Original** (2). Each visible leaf should have its own color. Correct mistakes before approving; do not paint tissue that is hidden or absent.
 
-![Colored leaves and Original photo controls marked above the actual leaf overlay](../src/webapp/static/tutorial/step-09.webp)
+![Mask and Original controls marked above the actual leaf overlay](../src/webapp/static/tutorial/step-09.webp)
 
-Use **Paint** and **Erase** for leaf boundaries. Open **Leaf corrections** for **Split** (1), **Merge** (2), **Reassign**, **Add leaf** (3) and **Delete leaf**. The active tool has a short instruction beside the image.
+Open **Edit mask** to use **Paint** and **Erase**. Choose **Leaf corrections** for **Split** (1), **Merge** (2), **Reassign**, **Add leaf** (3) and **Delete leaf**. The active tool has a short instruction beside the image.
 
-![Split, Merge and Add leaf controls marked in the actual grouped mobile editing menu](../src/webapp/static/tutorial/step-10.webp)
+![Split, Merge and Add leaf controls marked in the mobile Leaf corrections sheet](../src/webapp/static/tutorial/step-10.webp)
 
 - **Select:** Tap a colored leaf to select it.
 - **Split:** Select a leaf, then draw a line through it to divide it.
-- **Merge:** Press **Merge**, select two or more leaf checkboxes in **Individual leaf areas**, then press **Merge selected leaves**.
+- **Merge:** Press **Merge**, select two or more leaf checkboxes in **Leaf areas and totals**, then press **Merge selected leaves**.
 - **Reassign:** Choose the correct leaf, then paint the area to transfer.
 - **Add leaf:** Paint a missing visible leaf. Release to create its assignment.
 - **Delete leaf:** Removes the assignment. Reassign the remaining tissue, or erase it if it is not leaf blade.
@@ -73,7 +73,7 @@ Use **Paint** and **Erase** for leaf boundaries. Open **Leaf corrections** for *
 
 ## 7. Approve the measurement
 
-Press **Review measurement**. Check the plant, photo, leaf count, total, mean and median area, and scale status. Tick the review checkbox (1), then press **Approve measurement** (2). Human review remains required.
+Open **Leaf areas and totals** to check the leaf count, total, mean, and median. Select **Continue to approval**. Review the photo and its scale before saving. Tick the review checkbox (1), then press **Approve measurement** (2). Human review remains required.
 
 ![Required human-review checkbox and enabled Approve measurement button marked on the actual mobile interface](../src/webapp/static/tutorial/step-11.webp)
 
@@ -81,7 +81,7 @@ If approval is blocked, use the displayed repair action, such as **Return to lea
 
 ## 8. Growth history and CSV
 
-After **Measurement saved**, press **View growth history**, or choose **Analyze another photo**. In **Growth history**, choose **Graph metric** (2) and use **Export CSV** (1) to download the saved measurements.
+After **Measurement saved**, press **View growth history**, or open **Growth** in the sidebar. Choose a plant, then choose **Graph metric** (2). Set **From** and **To** to narrow the chart and list. Open **Details** for a measurement or choose **Export CSV** (1) to download all approved measurements for that plant.
 
 ![Growth history with Export CSV and Graph metric marked on the actual phone-sized interface](../src/webapp/static/tutorial/step-12.webp)
 

@@ -6,7 +6,7 @@ async function boot(user,pathname='/signin',signinError=null,search=''){
  const nodes=new Map(),calls=[];
  function node(key){if(!nodes.has(key))nodes.set(key,{innerHTML:'',textContent:'',disabled:false,classList:{toggle(){}},addEventListener(k,f){this[k]=f;},querySelector(){return node('button');},append(){}});return nodes.get(key);}
  const location={origin,protocol:'https:',hostname:new URL(origin).hostname,pathname,search};
- const context=vm.createContext({URLSearchParams,location,console,document:{querySelector:node,querySelectorAll:()=>[],createElement:()=>({})},
+ const context=vm.createContext({window:{},URLSearchParams,location,console,document:{querySelector:node,querySelectorAll:()=>[],createElement:()=>({})},
   initializeApp:()=>({}),getAuth:()=>({}),setPersistence:async()=>{},inMemoryPersistence:{},signOut:async()=>{},
   signInWithEmailAndPassword:async()=>{if(signinError)throw {code:signinError};return {user:{emailVerified:Boolean(user.email_verified_at),getIdToken:async()=> 'synthetic-token'}};},
   sendEmailVerification:async()=>calls.push('verification-requested'),

@@ -5,6 +5,7 @@ let selected={id:'plant-A',display_name:'Plant A'},selectionRevision=1,analysis=
 const ui={'resume-row':{hidden:true}};
 const $=id=>ui[id]||(ui[id]={textContent:'',hidden:false,replaceChildren(){},append(){},closest(){return{hidden:false};}});
 function Option(text,value){return {text,value};}
+const matchMedia=()=>({matches:false});
 const waiting={};async function api(url){return new Promise(resolve=>waiting[url]=resolve);}
 function formatArea(value){return value===null?'none':String(value);}
 let chart=[];function graph(rows){chart=rows;}

@@ -150,13 +150,10 @@ def create_app(config,gateway,science_dir,*,scientific_settings=None):
     @app.get('/signup',response_class=HTMLResponse)
     @app.get('/profile',response_class=HTMLResponse)
     @app.get('/pending',response_class=HTMLResponse)
+    @app.get('/recover',response_class=HTMLResponse)
     @app.get('/verify-email',response_class=HTMLResponse)
     def page():
         html=(STATIC/'index.html').read_text(encoding='utf-8')
-        if production or independent:html=html.replace('Local Firebase evaluation. Email actions use an emulator and do not send mail. No production accounts or scientific records are connected.',
-            'Sign in with your verified account. Your institution must approve research access.')
-        elif live:html=html.replace('Local Firebase evaluation. Email actions use an emulator and do not send mail. No production accounts or scientific records are connected.',
-            'Google-managed email testing. Isolated local workspace; production is unchanged. Only configured receiving test inboxes may be used.')
         return HTMLResponse(html)
 
     @app.get('/institution',response_class=HTMLResponse)
@@ -177,9 +174,5 @@ def create_app(config,gateway,science_dir,*,scientific_settings=None):
                 return RedirectResponse(destination,status_code=303)
         from ..auth_preview.app import STATIC as AUTH_STATIC
         html=(AUTH_STATIC/'index.html').read_text(encoding='utf-8').replace('<body>','<body data-firebase="true">')
-        note=('Verified institutional research workspace.' if production or independent else
-            'Google-managed email testing. Isolated local scientific fixtures only.' if live else
-            'Local Firebase emulator evaluation. No email is sent. Synthetic scientific data only.')
-        html=html.replace('<!--MODE-->','<aside class="card">'+note+'</aside>')
         return HTMLResponse(html)
     return app

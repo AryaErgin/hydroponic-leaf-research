@@ -25,6 +25,7 @@ def render(markdown):
     paragraph = []
     listing = False
     sections = []
+    guide_title = 'User guide'
 
     def flush():
         if paragraph:
@@ -41,7 +42,7 @@ def render(markdown):
             listing = False
         if line.startswith('# '):
             flush()
-            blocks.append('<h1>' + inline(line[2:]) + '</h1>')
+            guide_title = inline(line[2:])
         elif line.startswith('## '):
             flush()
             title = line[3:]
@@ -72,11 +73,11 @@ def render(markdown):
     return f'''<!doctype html>
 <!-- Generated from docs/USER_GUIDE.md by scripts/build_user_guide.py. -->
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>User guide · Leaf Research</title><link rel="stylesheet" href="/science-static/research-ui.css"><link rel="stylesheet" href="/science-static/user-guide.css"></head>
-<body><a class="skip-link" href="#guide">Skip to guide</a>
-<header><a class="brand" href="/analyze">Leaf Research</a><span>User guide</span></header>
-<div class="layout"><nav aria-label="Guide contents"><a class="return-link" href="/analyze">Open Analyze a plant</a>{contents}</nav>
-<main id="guide">{body}<a class="return-link" href="#guide">Back to top</a></main></div>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>User guide · Leaf Research</title><link rel="stylesheet" href="/science-static/research-ui.css"><link rel="stylesheet" href="/science-static/emerald-pages.css"><link rel="stylesheet" href="/science-static/user-guide.css"><script src="/science-static/research-shell.js" defer></script></head>
+<body data-load-workspace><div class="emerald-page"><a class="skip-link" href="#guide">Skip to guide</a>
+<header class="workspace-header"><div class="workspace-topbar"><a class="emerald-brand" href="/analyze">Leaf Research</a><nav id="public-navigation" class="public-navigation" aria-label="Account"><a href="/signin">Sign in</a><a href="/help" aria-current="page">Guide</a></nav></div></header>
+<div class="workspace-shell"><aside id="workspace-rail" class="workspace-rail" hidden><nav class="workspace-nav" id="workspace-navigation" aria-label="Workspace"></nav><div class="workspace-identity"><p id="workspace-organization"></p></div></aside>
+<main id="guide"><div class="page-heading"><h1>{guide_title}</h1></div><div class="guide-layout"><div class="guide-article">{body}<a class="return-link" href="#guide">Back to top</a></div><nav class="guide-contents" aria-label="Guide contents"><h2>On this page</h2>{contents}<a class="return-link" href="/analyze">Open Analysis</a></nav></div></main></div></div>
 </body></html>
 '''
 

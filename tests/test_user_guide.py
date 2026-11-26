@@ -26,7 +26,8 @@ def test_public_guide_never_authorizes_or_opens_scientific_data(application, mon
     assert response.headers['content-type'].startswith('text/html')
     assert '1. Sign in' in response.text
     assert '8. Growth history and CSV' in response.text
-    assert '<script' not in response.text
+    assert response.text.count('<script ') == 1
+    assert '<script src="/science-static/research-shell.js" defer></script>' in response.text
     assert response.text.count('<figure') == 12
     assert response.text.count('<img ') == 12
     assert client.get('/science-static/user-guide.css').status_code == 200

@@ -6,7 +6,7 @@ async function boot(changes={},place={}){
  const calls=[],nodes=new Map();
  function node(selector){if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',textContent:'',disabled:false,classList:{toggle(){}},addEventListener(name,fn){this[name]=fn;},querySelector(){return node('button');},append(){}});return nodes.get(selector);}
  const config={local_only:false,identity_mode:'firebase_production',origin,...changes};
- const context=vm.createContext({console,URLSearchParams,location:{hostname:new URL(origin).hostname,origin,protocol:'https:',pathname:'/signin',search:'',...place},
+ const context=vm.createContext({window:{},console,URLSearchParams,location:{hostname:new URL(origin).hostname,origin,protocol:'https:',pathname:'/signin',search:'',...place},
   document:{querySelector:node,querySelectorAll:()=>[],createElement:()=>({})},
   initializeApp:()=>{calls.push('initialize');return {};},getAuth:()=>({}),connectAuthEmulator:()=>calls.push('emulator'),
   setPersistence:async()=>{},inMemoryPersistence:{},signOut:async()=>{},sendPasswordResetEmail:async()=>calls.push('reset'),
@@ -16,7 +16,7 @@ async function boot(changes={},place={}){
  return {calls,nodes,reset:()=>nodes.get('#reset').submit({preventDefault(){},currentTarget:nodes.get('#reset')})};
 }
 (async()=>{
- const production=await boot();assert(production.calls.includes('initialize'));assert(!production.calls.includes('emulator'));
+ const production=await boot({},{pathname:'/recover'});assert(production.calls.includes('initialize'));assert(!production.calls.includes('emulator'));
  await production.reset();assert(production.calls.includes('reset'));assert(!production.calls.includes('/api/firebase/test-intent'));
  assert.match(production.nodes.get('#message').textContent,/Google will send/);
  for(const [config,location] of [[{local_only:true},{}],[{emulator:'http://127.0.0.1:9099'},{}],[{},{protocol:'http:'}],[{},{origin:'https://untrusted.example'}]]){

@@ -1,0 +1,175 @@
+/* Emerald analysis and growth layouts. */
+#workflow-guide{margin:0 0 18px;padding:0;border:1px solid var(--ui-line);background:var(--ui-paper);border-radius:14px}
+#progress-details{margin:0}
+#progress-details>summary{padding-inline:12px}
+#workflow-steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px;gap:3px;margin:0}
+#progress-details:not([open]) nav{display:none}
+#workflow-steps button{min-height:48px;border:0;border-radius:8px;padding:6px 7px;background:transparent;box-shadow:none;white-space:normal;transition:background-color var(--motion-small),color var(--motion-small)}
+#workflow-steps button.current{background:var(--ui-soft);color:var(--ui-focus)}
+#workflow-steps button:not(:disabled):hover{background:var(--ui-soft)}
+#workflow-steps .workflow-number{width:23px;height:23px}
+#workflow-steps .workflow-step-label{font-size:.8rem}
+#workflow-steps button .workflow-number{transition:background-color var(--motion-small),color var(--motion-small)}
+.stage-intro{margin-bottom:14px}
+.stage-intro .workflow-instruction h2{font-size:1.3rem}
+.stage-intro p{margin:5px 0;font-size:.9rem}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #stage-intro{display:none}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #capture-details:not([open]){margin:0}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #capture-details:not([open])>summary{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #capture-details:not([open])>summary:focus-visible{position:static;width:auto;height:auto;min-height:44px;padding:8px;clip-path:none}
+#analysis-page .upload-card,#analysis-page #ready-photo,#analysis-page #calibration-card{background:var(--ui-paper);border:1px solid var(--ui-line);border-radius:14px;padding:20px}
+#analysis-page #ready-photo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+#prepared-photo{width:clamp(105px,20vw,230px);height:clamp(125px,27vh,310px);object-fit:contain;background:#202721;border-radius:9px}
+#analysis-page #review-card{padding:0;margin:0;background:transparent;border:0}
+#review-card .editor-workspace{margin:0}
+#review-card #leaf-tools{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,1fr);align-items:start;gap:18px;margin:0;padding:0;border:0}
+#review-card .views{display:block}
+#overlay-panel,.editor-controls,.approval-photo,.approval-content{min-width:0;background:var(--ui-paper);border:1px solid var(--ui-line);border-radius:14px}
+.image-heading,.image-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+.image-heading h2{font-size:1.125rem;line-height:1.25;margin:0;letter-spacing:-.018em}
+.image-heading p,.image-footer{font-size:.78rem;color:var(--ui-muted);margin:2px 0 0}
+.image-footer{padding:4px 14px;margin:0}
+.image-footer>span,.image-actions{display:flex;align-items:center;gap:5px}
+.image-actions{gap:0}
+.image-actions button{min-width:44px;padding-inline:6px}
+.image-actions button:hover,.image-actions button[aria-pressed=true]{background:var(--ui-soft);color:var(--ui-focus);border-color:transparent;box-shadow:none}
+#review-card #editor-viewport{height:clamp(360px,49vh,610px);min-height:0;border:0;border-radius:0;background:#202721;box-shadow:none;outline-offset:-3px}
+#mask{transition:opacity var(--motion-small) var(--motion-out)}
+#review-card .photo-view-switch{position:relative;isolation:isolate;display:flex;flex:none;width:auto;max-width:none;padding:2px;margin:0;border:1px solid var(--ui-line);border-radius:9px;background:var(--ui-bg)}
+#review-card .photo-view-switch::before{content:"";position:absolute;z-index:-1;inset:2px auto 2px 2px;width:calc((100% - 4px)/2);border-radius:6px;background:var(--ui-soft);transition:transform var(--motion-small) var(--motion-slide);pointer-events:none}
+#review-card .photo-view-switch:has(#view-overlay[aria-pressed=true])::before{transform:translateX(100%)}
+#review-card .photo-view-switch button,#review-card .photo-view-switch button[aria-pressed=true]{min-width:60px;min-height:44px;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--ui-ink);font-size:.8rem;box-shadow:none}
+#review-card .photo-view-switch button[aria-pressed=true]{color:var(--ui-focus)}
+.editor-controls{padding:22px}
+.review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+.review-heading h2,.approval-content h2{font-size:1.32rem;letter-spacing:-.025em}
+.review-heading .badge{font-size:.72rem;background:#fff5dc;color:#6a4a11}
+.leaf-palette{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:14px}
+.leaf-palette:empty{display:none}
+.leaf-palette button{border-color:var(--ui-input);font-size:.875rem;min-width:0;padding-inline:6px}
+.leaf-palette button[aria-pressed=true]{background:var(--ui-soft);color:var(--ui-focus);border:1px solid var(--ui-emerald);box-shadow:none}
+.leaf-swatch{width:10px;height:10px;border-radius:50%;border:1px solid #45675b}
+#review-card .photo-calibration{padding:8px 10px;margin:10px 0}
+#review-card .photo-calibration p{margin:3px 0 8px;font-size:.81rem}
+#review-card .photo-calibration button{font-size:.81rem}
+.editor-panel{margin:8px 0}
+.editor-panel>summary{width:max-content;max-width:100%;padding:10px 14px;border:1px solid var(--ui-input);border-radius:8px;color:var(--ui-ink)}
+.editor-panel[open]>summary{background:var(--ui-soft)}
+.editor-panel #tool-stick{margin:10px 0 0;padding:0;border:0}
+.editor-panel #active-tool{display:block;min-height:0;padding:8px 10px;margin-bottom:8px;background:var(--ui-soft)}
+.editor-panel #tool-drawer:not([hidden]){padding:8px 0}
+.editor-panel .tool-secondarybar button,.editor-panel .toolbar-primary button{font-size:.81rem;padding-inline:6px}
+.editor-panel .undo-tools{margin-top:10px}
+.editor-panel #tool-message{color:var(--ui-ink)}
+.review-quick{display:flex;flex-wrap:wrap;gap:4px;margin-block:5px}
+.review-quick button{padding-inline:6px;color:var(--ui-muted);font-size:.83rem}
+#review-card .leaf-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0;padding:10px 0}
+#review-card .leaf-summary strong{font-size:1.05rem}
+#review-card #leaf-note{font-size:.78rem;margin-block:8px}
+#review-card #leaf-details{margin-block:3px 9px}
+#review-card #leaf-details>summary{font-size:.85rem}
+#review-card #leaf-details table{font-size:.78rem}
+#review-continue{width:auto;min-height:46px}
+.approval-panel{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:18px;align-items:start}
+.approval-photo{overflow:hidden}
+.approval-photo img{display:block;width:100%;height:clamp(240px,45vh,480px);object-fit:contain;background:#202721}
+.approval-photo p{padding:4px 16px;font-weight:680;color:var(--ui-ink)}
+.approval-content{padding:22px}
+.approval-content #return-to-review{margin-top:8px}
+#approval-guidance .approval-checklist{padding-left:1.25rem}
+#result-card:not([hidden]) .result-success{animation:emerald-saved var(--motion-success) var(--motion-out)}
+@keyframes emerald-saved{from{transform:translateY(var(--motion-travel));color:var(--ui-ink)}}
+.growth-plant-choice{max-width:340px}
+.growth-plant-choice select{background:white}
+#growth-page #history-card{border:1px solid var(--ui-line);border-radius:14px}
+#editing-sheet{padding:14px 16px max(18px,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#sheet-tools .tool-group{margin-block:8px;padding:8px}
+#sheet-tools .leaf-controls{margin:0}
+#sheet-tools #tool-drawer{padding:0;border:0;animation:none}
+body:has(#editing-sheet[open]){overflow:hidden}
+@media(max-width:1060px){
+ .editor-controls{padding:16px}
+}
+@media(max-width:900px){
+}
+@media(max-width:740px){
+ .workspace-heading{margin-bottom:14px}
+ .workspace-plant{display:none}
+ #review-card #leaf-tools,.approval-panel{grid-template-columns:1fr;gap:12px}
+ #review-card #editor-viewport{height:clamp(295px,76vw,580px)}
+ #workflow-guide{margin-bottom:10px}
+ .image-heading,.image-footer{padding-inline:10px}
+ #editing-sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:80dvh;border-radius:16px 16px 0 0}
+}
+@media(max-width:599px){
+ #workflow-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;padding:3px}
+ #workflow-steps button{min-height:48px;padding:3px 1px}
+ #workflow-steps .workflow-step-label{font-size:.68rem!important}
+ #workflow-steps .workflow-number{width:19px;height:19px}
+ #analysis-page #ready-photo{grid-template-columns:1fr}
+ .editor-controls,.approval-content{padding:15px}
+}
+
+
+/* Keep the first review view aligned with the reference. */
+#workflow-steps button{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:6px}
+#workflow-steps .workflow-step-label{margin:0;text-align:left}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #capture-details:not([open]){height:0;padding:0;border:0;overflow:clip}
+#workspace:is([data-guided-step="review"],[data-guided-step="approve"],[data-guided-step="results"]) #capture-details:not([open]):focus-within{height:auto;overflow:visible}
+#review-card .editor-workspace{border:0;padding:0}
+#review-card #overlay-title{display:block;margin:0;font-size:1.125rem;font-weight:700;line-height:1.25;color:var(--ui-ink)}
+#review-card .photo-view-switch button,#review-card .photo-view-switch button[aria-pressed=true]{width:68px;min-width:68px;white-space:nowrap}
+#review-card #editor-viewport.guidance-target:not(:focus-visible){outline:none}
+.review-scale{margin:6px 0 0}
+.review-scale>summary{font-size:.8rem;color:var(--ui-focus);padding-block:7px}
+.selected-leaf-stat{font-size:.8rem;color:var(--ui-muted);margin:0 0 8px}
+#editing-sheet[open]{animation:emerald-dialog var(--motion-dialog) var(--motion-out)}
+@media(max-width:599px){
+ #workflow-steps button{flex-direction:column;justify-content:center;gap:3px}
+ #workflow-steps .workflow-step-label{text-align:center}
+ #review-card #overlay-title{font-size:1rem}
+ #review-card .photo-view-switch button,#review-card .photo-view-switch button[aria-pressed=true]{width:59px;min-width:59px}
+}
+
+#workspace:has(#ready-photo:not([hidden])) #stage-intro,
+#workspace:has(#calibration-card:not([hidden])) #stage-intro{display:none}
+#draft-feedback{align-self:center;color:var(--ui-focus);font-size:.78rem}
+#draft-feedback:empty{display:none}
+
+
+/* Growth is its own workspace, with an unfiltered export and date-scoped views. */
+#growth-page #history-card{padding:20px}
+#growth-page .section-head h2{margin:0}
+#growth-page .history-context{margin:3px 0 0}
+.growth-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:15px}
+.growth-filters .graph-choice{margin:0;flex:0 1 180px}
+#history-filter-message:empty{display:none}
+#growth-page #chart:not([hidden]){min-height:0;margin:12px 0 20px;border-block:1px solid var(--ui-line);padding:8px 0}
+#growth-page #chart svg{max-height:290px}
+#growth-page #chart circle{cursor:pointer}
+#growth-page .growth-details{margin:4px 0 6px}
+#measurement-dialog{width:min(100% - 24px,550px)}
+#measurement-dialog .section-head{align-items:center;margin-bottom:12px}
+.measurement-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-block:10px 16px}
+.measurement-summary div{border-top:1px solid var(--ui-line);padding-top:7px}
+.measurement-summary dt{font-size:.8rem;color:var(--ui-muted)}
+.measurement-summary dd{margin:0;font-weight:650}
+#measurement-content>a{margin-top:12px}
+@media(max-width:599px){
+ #growth-page #history-card{padding:14px}
+ .growth-filters .graph-choice{flex:1 1 120px}
+ .growth-filters .graph-choice:has(#graph-metric){flex-basis:100%}
+}
+
+#growth-page .growth-filters .graph-choice{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:4px;min-width:0}
+#growth-page .growth-filters .graph-choice :is(input,select){width:100%;min-width:0}
+
+.growth-metrics-choice{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+#growth-page .growth-metrics-choice .graph-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:min(100%,260px);margin:0}
+#growth-page .growth-metrics-choice select{width:100%;min-width:0}
+#measurement-dialog button:focus-visible{outline-color:var(--ui-focus)}
+@media(max-width:599px){
+ #growth-page .growth-metrics-choice .graph-choice{width:100%}
+ #growth-page #chart svg{max-height:225px}
+}

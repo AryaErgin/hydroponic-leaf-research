@@ -5,7 +5,7 @@ async function boot(live,configured){
  const calls=[],nodes=new Map();
  function node(selector){if(!nodes.has(selector))nodes.set(selector,{innerHTML:'',textContent:'',disabled:false,classList:{toggle(){}},addEventListener(name,fn){this[name]=fn;},querySelector(){return node('button');},append(){}});return nodes.get(selector);}
  const config=live?{local_only:true,identity_mode:'google_live_test',projectId:'hydroponic-leaf-research-aryae',test_inboxes_configured:configured}:{local_only:true,emulator:'http://127.0.0.1:9099',identity_mode:'emulator'};
- const context=vm.createContext({console,URLSearchParams,location:{hostname:'localhost',pathname:'/signup',search:''},
+ const context=vm.createContext({window:{},console,URLSearchParams,location:{hostname:'localhost',pathname:'/signup',search:''},
   document:{querySelector:node,querySelectorAll:()=>[node('input'),node('button')],createElement:()=>({})},
   initializeApp:()=>({}),getAuth:()=>({}),connectAuthEmulator:()=>calls.push('emulator'),setPersistence:async()=>{},inMemoryPersistence:{},signOut:async()=>{},
   createUserWithEmailAndPassword:async()=>{calls.push('create');return {user:{getIdToken:async()=> 'unit-token'}};},

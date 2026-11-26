@@ -88,7 +88,9 @@ def test_live_factory_has_no_emulator_and_requires_inbox_intent_with_csrf(live_p
         state=client.get('/api/session').json()
         assert client.get('/api/firebase/config').json()['identity_mode']=='google_live_test'
         page=client.get('/signup').text
-        assert 'Google-managed email testing' in page and 'emulator and do not send mail' not in page
+        assert '/firebase-static/app.js' in page
+        assert 'Google-managed email testing' not in page
+        assert 'emulator and do not send mail' not in page
         assert client.post('/api/firebase/test-intent',json={'email':'unconfigured@example.test'}).status_code==403
         response=client.post('/api/firebase/test-intent',json={'email':'unconfigured@example.test'},
             headers={'Origin':'http://testserver','X-CSRF-Token':state['csrf_token']})

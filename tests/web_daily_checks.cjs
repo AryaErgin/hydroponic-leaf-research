@@ -5,7 +5,7 @@ const calibration={id:'reviewed',cm_per_pixel:.1,reference_size_px:[2,2]};
 let selected={id:'plant',calibration},file={synthetic:true},analysis={id:'old',profile_id:'plant',date:'2026-10-08',status:'DRAFT',geometry_unchanged:true,calibration,image_size_px:[2,2],assets:{original:'/original'},original_filename:'synthetic.jpeg',candidate_model:{requested_engine:'auto'},pipeline:{checkpoint_loaded:true}},working=false;
 const native={width:2,height:2,mask_base64:'AQABAQ=='};
 let editor={drawing:false,pixels:Uint8Array.from([1,0,1,1]),labels:Uint16Array.from([0,1,0,1]),history:[{mask:'prior native mask',ids:'prior leaf identities'}],future:[{mask:'redo native mask',ids:'redo leaf identities'}],revision:7,selectedLeaf:1,payload(){return structuredClone(native);},stats(){return{total:3,ids:[1],unassigned:0,invalid:0};}};
-let uploadedReview={...analysis};const ui={};const $=id=>ui[id]||(ui[id]={checked:true,value:'2026-10-09',disabled:false});
+let uploadedReview={...analysis};const ui={};const $=id=>ui[id]||(ui[id]={checked:true,value:'2026-10-09',disabled:false,children:[]});
 const calls=[];let reloads=0,unexpectedApiCalls=0,failDate=false;
 function say(){}function renderGuidance(){}async function pending(){}
 async function api(){unexpectedApiCalls++;throw Error('Date correction must not fetch/reupload the original photo');}

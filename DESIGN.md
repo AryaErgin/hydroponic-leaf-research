@@ -1,19 +1,20 @@
 ---
 name: Hydroponic Leaf Research
-description: Restrained white-and-green interfaces for human-reviewed projected leaf-area measurement.
+description: Emerald interfaces for human-reviewed projected leaf-area measurement.
 colors:
-  ui-ink: "#182b25"
-  ui-muted: "#50645b"
-  ui-green: "#176147"
-  ui-green-hover: "#104d38"
+  ui-ink: "#102f26"
+  ui-muted: "#4d665e"
+  ui-emerald: "#00845d"
+  ui-green: "#007c56"
+  ui-green-hover: "#006547"
   ui-paper: "#fff"
-  ui-bg: "#f5f7f5"
-  ui-line: "#ccd8d0"
-  ui-input: "#74877d"
+  ui-bg: "#f5f7f7"
+  ui-line: "#d6e4de"
+  ui-input: "#718c81"
   ui-danger: "#a52623"
   ui-warn: "#73520c"
-  ui-focus: "#154c96"
-  ui-soft: "#eaf3ed"
+  ui-focus: "#005e44"
+  ui-soft: "#e5f5ee"
   ui-error-bg: "#fff4f2"
   workspace-focus: "#2779d4"
   workspace-disabled-bg: "#e8ede9"
@@ -248,3 +249,7 @@ Retain live status and alert semantics from the implementation. Review badges de
 - **Don't** fabricate measurements, growth history, biological accuracy, training promotion or institution data.
 - **Don't** remove scale safeguards, approval blockers, tenant boundaries or recovery actions to simplify a screen.
 - **Don't** label automated browser evidence as physical iPhone testing, an independent novice study or WCAG certification.
+
+## Emerald motion
+
+Fluid is the application default. Button feedback, small transitions, guided workflow changes, dialogs, and success feedback use 135, 190, 240, 320, and 370 ms. The operating system reduced-motion preference switches durations and travel to zero. The layer selector slides while the mask changes opacity. The image stage and calibration surface follow the viewport controller during gestures and stay fixed during presentation transitions.

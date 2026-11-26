@@ -34,6 +34,14 @@ def create_app(config,settings=None,*,account_service=None):
     app.add_middleware(ScientificScope,registry=registry,cookie=config.cookie)
     app.mount('/science-static',StaticFiles(directory=STATIC),name='science-static')
 
+    async def page_not_found(request, error):
+        path=request.url.path
+        if request.method=='GET' and 'text/html' in request.headers.get('accept','') and not path.startswith(('/api/','/static/','/science-static/','/firebase-static/')):
+            return HTMLResponse((STATIC/'page-not-found.html').read_text(encoding='utf-8'),status_code=404)
+        return JSONResponse({'detail':'Not found'},status_code=404)
+
+    app.add_exception_handler(404,page_not_found)
+
     @app.get('/help',response_class=HTMLResponse)
     def user_guide():
         # Public, static instructions only. No account or institution data read.
